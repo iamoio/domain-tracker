@@ -1,0 +1,11 @@
+node_modules/
+.wrangler/
+.dev.vars
+.dev.vars.*
+package.json
+package-lock.json
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
