@@ -1,5 +1,8 @@
 // src/storage.js
 var KV_KEY = "domains:index";
+var RECORD_PREFIX = "domain:";
+var recordKey = (id) => RECORD_PREFIX + id;
+var byExpiry = (a, b) => String(a.expiresAt || "").localeCompare(String(b.expiresAt || "")) || String(a.domain || "").localeCompare(String(b.domain || ""));
 function getKV(env) {
   return env.DOMAINS_KV ?? env.KV ?? null;
 }
@@ -7,45 +10,48 @@ var KVStorage = class {
   constructor(kv) {
     this.kv = kv;
   }
-  async readAll() {
+  async migrateLegacy() {
     const raw = await this.kv.get(KV_KEY, "json");
-    return Array.isArray(raw) ? raw : [];
-  }
-  async writeAll(records) {
-    records.sort((a, b) => a.expiresAt.localeCompare(b.expiresAt) || a.domain.localeCompare(b.domain));
-    await this.kv.put(KV_KEY, JSON.stringify(records));
+    if (!Array.isArray(raw)) return;
+    for (const record of raw) {
+      if (!record || !record.id) continue;
+      const existing = await this.kv.get(recordKey(record.id), "json");
+      if (!existing) await this.kv.put(recordKey(record.id), JSON.stringify(record));
+    }
+    await this.kv.delete(KV_KEY);
   }
   async list() {
-    const records = await this.readAll();
-    return records.sort((a, b) => a.expiresAt.localeCompare(b.expiresAt) || a.domain.localeCompare(b.domain));
+    await this.migrateLegacy();
+    const records = [];
+    let cursor;
+    do {
+      const page = await this.kv.list({ prefix: RECORD_PREFIX, cursor });
+      for (const key of page.keys) {
+        const record = await this.kv.get(key.name, "json");
+        if (record && record.id) records.push(record);
+      }
+      cursor = page.list_complete ? void 0 : page.cursor;
+    } while (cursor);
+    return records.sort(byExpiry);
   }
   async create(input, id, now) {
-    const records = await this.readAll();
     const record = { id, ...input, createdAt: now, updatedAt: now };
-    records.push(record);
-    await this.writeAll(records);
+    await this.kv.put(recordKey(id), JSON.stringify(record));
     return record;
   }
   async update(id, input, now) {
-    const records = await this.readAll();
-    const idx = records.findIndex((r) => r.id === id);
-    if (idx === -1) return null;
-    const record = {
-      ...records[idx],
-      ...input,
-      id,
-      createdAt: records[idx].createdAt,
-      updatedAt: now
-    };
-    records[idx] = record;
-    await this.writeAll(records);
+    await this.migrateLegacy();
+    const existing = await this.kv.get(recordKey(id), "json");
+    if (!existing) return null;
+    const record = { ...existing, ...input, id, createdAt: existing.createdAt, updatedAt: now };
+    await this.kv.put(recordKey(id), JSON.stringify(record));
     return record;
   }
   async remove(id) {
-    const records = await this.readAll();
-    const next = records.filter((r) => r.id !== id);
-    if (next.length === records.length) return false;
-    await this.writeAll(next);
+    await this.migrateLegacy();
+    const existing = await this.kv.get(recordKey(id), "json");
+    if (!existing) return false;
+    await this.kv.delete(recordKey(id));
     return true;
   }
 };
