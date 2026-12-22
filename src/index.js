@@ -47,6 +47,8 @@ function parseInput(body) {
   const registrar = String(b.registrar ?? '').trim();
   const registrarUrl = String(b.registrarUrl ?? '').trim();
   if (registrarUrl && !/^https?:\/\//i.test(registrarUrl)) return { ok: false, error: '续期地址必须以 http(s):// 开头' };
+  const manageUrl = String(b.manageUrl ?? '').trim().slice(0, 500);
+  if (manageUrl && !/^https?:\/\//i.test(manageUrl)) return { ok: false, error: '管理地址必须以 http(s):// 开头' };
   const registeredAt = String(b.registeredAt ?? '').trim();
   const expiresAt = String(b.expiresAt ?? '').trim();
   if (!DATE_RE.test(registeredAt) || !DATE_RE.test(expiresAt)) {
@@ -65,6 +67,9 @@ function parseInput(body) {
       registeredAt,
       expiresAt,
       notes: String(b.notes ?? '').trim().slice(0, 500),
+      manageUrl,
+      account: String(b.account ?? '').trim().slice(0, 200),
+      password: String(b.password ?? '').slice(0, 200),
       warnDays,
     },
   };

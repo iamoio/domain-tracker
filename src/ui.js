@@ -769,7 +769,7 @@ export function renderApp(cfg) {
         .map((d, i) => ({ d, st: stats[i] }))
         .filter(({ d, st }) => {
           if (view !== 'all' && st.cls !== view) return false;
-          return !q || (d.domain + ' ' + d.registrar + ' ' + (d.notes || '')).toLowerCase().includes(q);
+          return !q || (d.domain + ' ' + d.registrar + ' ' + (d.notes || '') + ' ' + (d.account || '')).toLowerCase().includes(q);
         })
         .sort((a, b) => {
           if (sort === 'expiry-desc') return b.d.expiresAt.localeCompare(a.d.expiresAt) || a.d.domain.localeCompare(b.d.domain);
@@ -798,8 +798,10 @@ export function renderApp(cfg) {
               <div class="card-meta-row"><span>注册商</span><span>\${esc(d.registrar || '—')}</span></div>
               <div class="card-meta-row"><span>注册时间</span><span class="mono">\${esc(d.registeredAt)}</span></div>
               <div class="card-meta-row"><span>到期时间</span><span class="mono">\${esc(d.expiresAt)}</span></div>
+              \${d.account ? \`<div class="card-meta-row"><span>账号</span><span>\${esc(d.account)}</span></div>\` : ''}
             </div>
             <div class="card-actions row-actions">
+              \${d.manageUrl ? \`<a class="btn btn--plain" href="\${esc(d.manageUrl)}" target="_blank" rel="noopener" aria-label="管理 \${esc(d.domain)}">管理\${ICONS.arrowUpRight}</a>\` : ''}
               <a class="btn btn--plain" href="\${esc(renewalUrl(d))}" target="_blank" rel="noopener" aria-label="续期 \${esc(d.domain)}">续期\${ICONS.arrowUpRight}</a>
               <button class="btn btn--plain" type="button" onclick="openForm('\${d.id}')">编辑</button>
               <button class="btn btn--destructive" type="button" onclick="remove('\${d.id}')">删除</button>
@@ -810,6 +812,7 @@ export function renderApp(cfg) {
         listEl.innerHTML = list.map(({ d, st }) => {
           const parts = [];
           if (d.registrar) parts.push(esc(d.registrar));
+          if (d.account) parts.push(esc(d.account));
           parts.push('注册 ' + esc(d.registeredAt));
           parts.push('到期 ' + esc(d.expiresAt));
           const metaHtml = parts.map(p => '<span>' + p + '</span>').join('<span class="meta-dot" aria-hidden="true">·</span>');
@@ -821,6 +824,7 @@ export function renderApp(cfg) {
             <div class="row-side">
               <span class="status \${st.cls}"><i class="status-dot" aria-hidden="true"></i>\${st.label}</span>
               <div class="row-actions">
+                \${d.manageUrl ? \`<a class="btn btn--plain" href="\${esc(d.manageUrl)}" target="_blank" rel="noopener" aria-label="管理 \${esc(d.domain)}">管理\${ICONS.arrowUpRight}</a>\` : ''}
                 <a class="btn btn--plain" href="\${esc(renewalUrl(d))}" target="_blank" rel="noopener" aria-label="续期 \${esc(d.domain)}">续期\${ICONS.arrowUpRight}</a>
                 <button class="btn btn--plain" type="button" onclick="openForm('\${d.id}')">编辑</button>
                 <button class="btn btn--destructive" type="button" onclick="remove('\${d.id}')">删除</button>
@@ -834,7 +838,7 @@ export function renderApp(cfg) {
     // ---------- 新增/编辑 Sheet ----------
     window.openForm = function(id) {
       editing = id;
-      const d = id ? domains.find(x => x.id === id) : { domain:'', registrar:'', registrarUrl:'', registeredAt:'', expiresAt:'', warnDays:0, notes:'' };
+      const d = id ? domains.find(x => x.id === id) : { domain:'', registrar:'', registrarUrl:'', registeredAt:'', expiresAt:'', warnDays:0, notes:'', manageUrl:'', account:'', password:'' };
       const isCustom = d.registrar && !CFG.registrars[d.registrar];
       const options = Object.keys(CFG.registrars).map(n => \`<option value="\${esc(n)}" \${!isCustom && d.registrar === n ? 'selected' : ''}>\${esc(n)}</option>\`).join('');
       document.getElementById('sheet').innerHTML = \`
@@ -851,6 +855,11 @@ export function renderApp(cfg) {
         </div>
         <div class="field" id="f-custom-wrap" style="display:\${isCustom ? 'block' : 'none'}"><label class="field-label" for="f-custom">注册商名称</label><input class="input" id="f-custom" value="\${isCustom ? esc(d.registrar) : ''}"></div>
         <div class="field"><label class="field-label" for="f-url">续期地址（选填）</label><input class="input" id="f-url" placeholder="https://" value="\${esc(d.registrarUrl)}"></div>
+        <div class="field"><label class="field-label" for="f-manage-url">管理地址（选填）</label><input class="input" id="f-manage-url" placeholder="https://" value="\${esc(d.manageUrl)}" autocomplete="off" spellcheck="false"></div>
+        <div class="row2">
+          <div class="field"><label class="field-label" for="f-account">账号（选填）</label><input class="input" id="f-account" value="\${esc(d.account)}" autocomplete="off" spellcheck="false"></div>
+          <div class="field"><label class="field-label" for="f-password">密码（选填）</label><input class="input" id="f-password" type="text" value="\${esc(d.password)}" autocomplete="off" spellcheck="false"></div>
+        </div>
         <div class="row2">
           <div class="field"><label class="field-label" for="f-reg">注册时间</label><input class="input" id="f-reg" type="date" value="\${esc(d.registeredAt)}"></div>
           <div class="field"><label class="field-label" for="f-exp">到期时间</label><input class="input" id="f-exp" type="date" value="\${esc(d.expiresAt)}"></div>
@@ -893,6 +902,9 @@ export function renderApp(cfg) {
         expiresAt: document.getElementById('f-exp').value,
         warnDays: Number(document.getElementById('f-warn').value || 0),
         notes: document.getElementById('f-notes').value.trim(),
+        manageUrl: document.getElementById('f-manage-url').value.trim(),
+        account: document.getElementById('f-account').value.trim(),
+        password: document.getElementById('f-password').value,
       };
       const errEl = document.getElementById('formErr');
       btn.disabled = true;
