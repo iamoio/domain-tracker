@@ -1,12 +1,13 @@
 name = "domain-tracker"
 main = "_worker.js"
 compatibility_date = "2025-11-01"
+workers_dev = true
 
 [vars]
-EXPIRE_WARN_DAYS = "90"
+AUTH_USERNAME = "admin"
 TIMEZONE = "Asia/Shanghai"
+EXPIRE_WARN_DAYS = "90"
 
-# 将 id 替换为你自己的 KV 命名空间 ID
 [[kv_namespaces]]
 binding = "KV"
-id = "REPLACE_WITH_YOUR_KV_NAMESPACE_ID"
+id = "dc1d37529d604133bc98d47228a45049"
