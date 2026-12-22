@@ -858,7 +858,7 @@ export function renderApp(cfg) {
         <div class="field"><label class="field-label" for="f-manage-url">管理地址（选填）</label><input class="input" id="f-manage-url" placeholder="https://" value="\${esc(d.manageUrl)}" autocomplete="off" spellcheck="false"></div>
         <div class="row2">
           <div class="field"><label class="field-label" for="f-account">账号（选填）</label><input class="input" id="f-account" value="\${esc(d.account)}" autocomplete="off" spellcheck="false"></div>
-          <div class="field"><label class="field-label" for="f-password">密码（选填）</label><input class="input" id="f-password" type="text" value="\${esc(d.password)}" autocomplete="off" spellcheck="false"></div>
+          <div class="field"><label class="field-label" for="f-password">密码（选填）</label><input class="input" id="f-password" type="password" value="\${esc(d.password)}" autocomplete="off" spellcheck="false"></div>
         </div>
         <div class="row2">
           <div class="field"><label class="field-label" for="f-reg">注册时间</label><input class="input" id="f-reg" type="date" value="\${esc(d.registeredAt)}"></div>
