@@ -1,8 +1,15 @@
-// 存储层:Cloudflare KV,单 key 整读整写,适合域名数量较少的场景。
+// 存储层:Cloudflare KV,每条记录一个 key(domain:<id>),避免单 key
+// 整读整写在 KV 最终一致下连续添加互相覆盖丢数据。
 // 绑定名兼容 DOMAINS_KV(推荐)与 KV(edgetunnel 风格的简写)。
 // 列表统一按到期时间升序、同日期按域名升序。
 
-export const KV_KEY = 'domains:index';
+export const KV_KEY = 'domains:index'; // 旧版单 key,仅用于迁移
+export const RECORD_PREFIX = 'domain:';
+
+const recordKey = (id) => RECORD_PREFIX + id;
+const byExpiry = (a, b) =>
+  String(a.expiresAt || '').localeCompare(String(b.expiresAt || '')) ||
+  String(a.domain || '').localeCompare(String(b.domain || ''));
 
 /** 取 KV 绑定:优先 DOMAINS_KV,兼容常见简写 KV */
 export function getKV(env) {
@@ -14,50 +21,54 @@ export class KVStorage {
     this.kv = kv;
   }
 
-  async readAll() {
+  /** 旧数据迁移:domains:index 数组拆为单条 key 后删旧 key。
+      已有同 id 单条记录时不覆盖(单条更新)。 */
+  async migrateLegacy() {
     const raw = await this.kv.get(KV_KEY, 'json');
-    return Array.isArray(raw) ? raw : [];
-  }
-
-  async writeAll(records) {
-    records.sort((a, b) => a.expiresAt.localeCompare(b.expiresAt) || a.domain.localeCompare(b.domain));
-    await this.kv.put(KV_KEY, JSON.stringify(records));
+    if (!Array.isArray(raw)) return;
+    for (const record of raw) {
+      if (!record || !record.id) continue;
+      const existing = await this.kv.get(recordKey(record.id), 'json');
+      if (!existing) await this.kv.put(recordKey(record.id), JSON.stringify(record));
+    }
+    await this.kv.delete(KV_KEY);
   }
 
   async list() {
-    const records = await this.readAll();
-    return records.sort((a, b) => a.expiresAt.localeCompare(b.expiresAt) || a.domain.localeCompare(b.domain));
+    await this.migrateLegacy();
+    const records = [];
+    let cursor;
+    do {
+      const page = await this.kv.list({ prefix: RECORD_PREFIX, cursor });
+      for (const key of page.keys) {
+        const record = await this.kv.get(key.name, 'json');
+        if (record && record.id) records.push(record);
+      }
+      cursor = page.list_complete ? undefined : page.cursor;
+    } while (cursor);
+    return records.sort(byExpiry);
   }
 
   async create(input, id, now) {
-    const records = await this.readAll();
     const record = { id, ...input, createdAt: now, updatedAt: now };
-    records.push(record);
-    await this.writeAll(records);
+    await this.kv.put(recordKey(id), JSON.stringify(record));
     return record;
   }
 
   async update(id, input, now) {
-    const records = await this.readAll();
-    const idx = records.findIndex((r) => r.id === id);
-    if (idx === -1) return null;
-    const record = {
-      ...records[idx],
-      ...input,
-      id,
-      createdAt: records[idx].createdAt,
-      updatedAt: now,
-    };
-    records[idx] = record;
-    await this.writeAll(records);
+    await this.migrateLegacy();
+    const existing = await this.kv.get(recordKey(id), 'json');
+    if (!existing) return null;
+    const record = { ...existing, ...input, id, createdAt: existing.createdAt, updatedAt: now };
+    await this.kv.put(recordKey(id), JSON.stringify(record));
     return record;
   }
 
   async remove(id) {
-    const records = await this.readAll();
-    const next = records.filter((r) => r.id !== id);
-    if (next.length === records.length) return false;
-    await this.writeAll(next);
+    await this.migrateLegacy();
+    const existing = await this.kv.get(recordKey(id), 'json');
+    if (!existing) return false;
+    await this.kv.delete(recordKey(id));
     return true;
   }
 }
