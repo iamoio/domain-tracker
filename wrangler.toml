@@ -11,3 +11,4 @@ EXPIRE_WARN_DAYS = "90"
 [[kv_namespaces]]
 binding = "KV"
 id = "dc1d37529d604133bc98d47228a45049"
+# deploy domain-tracker cf4
