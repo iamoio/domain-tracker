@@ -22,6 +22,8 @@ export const ICONS = {
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
   chevronDown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
   globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 3.6 9 14 14 0 0 1-3.6 9 14 14 0 0 1-3.6-9A14 14 0 0 1 12 3z"/></svg>',
+  eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>',
+  eyeOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>'
 };
 
 // 各页面共用的基础样式:系统语义色令牌、字体刻度、按钮、输入控件、焦点与无障碍
@@ -261,6 +263,18 @@ button { -webkit-tap-highlight-color: transparent; }
 .select-wrap > svg { position: absolute; right: 10px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); color: var(--label-2); pointer-events: none; }
 .row2 { display: flex; gap: var(--space-3); }
 .row2 .field { flex: 1; min-width: 0; }
+.pw-wrap { position: relative; min-width: 0; }
+.pw-wrap .input { min-width: 0; padding-right: 96px; }
+.pw-actions { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 2px; }
+.pw-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 32px; min-width: 32px; padding: 0 6px; border: 0; border-radius: var(--radius-sm);
+  background: none; color: var(--label-2); font-family: var(--font);
+  font-size: var(--text-footnote); line-height: 1; font-weight: 500; cursor: pointer; white-space: nowrap;
+}
+.pw-btn svg { width: 17px; height: 17px; flex: none; }
+.pw-btn:hover { background: var(--fill-2); color: var(--label); }
+.pw-btn:active { background: var(--fill); }
 .err { color: var(--red-text); font-size: var(--text-footnote); line-height: 17px; min-height: 17px; margin-top: -4px; }
 
 /* ---------- 无障碍偏好 ---------- */
@@ -858,7 +872,7 @@ export function renderApp(cfg) {
         <div class="field"><label class="field-label" for="f-manage-url">管理地址（选填）</label><input class="input" id="f-manage-url" placeholder="https://" value="\${esc(d.manageUrl)}" autocomplete="off" spellcheck="false"></div>
         <div class="row2">
           <div class="field"><label class="field-label" for="f-account">账号（选填）</label><input class="input" id="f-account" value="\${esc(d.account)}" autocomplete="off" spellcheck="false"></div>
-          <div class="field"><label class="field-label" for="f-password">密码（选填）</label><input class="input" id="f-password" type="password" value="\${esc(d.password)}" autocomplete="off" spellcheck="false"></div>
+          <div class="field"><label class="field-label" for="f-password">密码（选填）</label><div class="pw-wrap"><input class="input" id="f-password" type="password" value="\${esc(d.password)}" autocomplete="off" spellcheck="false"><div class="pw-actions"><button class="pw-btn" type="button" id="pwToggle" onclick="togglePassword()" aria-label="显示密码" aria-pressed="false" title="显示密码">\${ICONS.eye}</button><button class="pw-btn" type="button" id="pwCopy" onclick="copyPassword()">复制</button></div></div></div>
         </div>
         <div class="row2">
           <div class="field"><label class="field-label" for="f-reg">注册时间</label><input class="input" id="f-reg" type="date" value="\${esc(d.registeredAt)}"></div>
@@ -884,6 +898,39 @@ export function renderApp(cfg) {
         document.getElementById('f-custom-wrap').style.display = on ? 'block' : 'none';
         if (on) document.getElementById('f-custom').focus();
       });
+    };
+    window.togglePassword = function() {
+      const input = document.getElementById('f-password');
+      const btn = document.getElementById('pwToggle');
+      if (!input || !btn) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.innerHTML = show ? ICONS.eyeOff : ICONS.eye;
+      btn.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
+      btn.setAttribute('aria-pressed', String(show));
+      btn.title = show ? '隐藏密码' : '显示密码';
+      input.focus();
+    };
+    window.copyPassword = async function() {
+      const input = document.getElementById('f-password');
+      const btn = document.getElementById('pwCopy');
+      if (!input || !btn || !input.value) return;
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(input.value);
+        ok = true;
+      } catch (e) {
+        const type = input.type;
+        input.type = 'text';
+        input.focus();
+        input.select();
+        input.setSelectionRange(0, input.value.length);
+        try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+        input.type = type;
+      }
+      btn.textContent = ok ? '已复制' : '复制失败';
+      clearTimeout(btn._copyTimer);
+      btn._copyTimer = setTimeout(() => { btn.textContent = '复制'; }, 1500);
     };
     window.closeForm = function() {
       document.getElementById('overlay').classList.remove('show');
