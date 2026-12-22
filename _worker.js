@@ -925,7 +925,7 @@ function renderApp(cfg) {
         <div class="field"><label class="field-label" for="f-manage-url">\u7BA1\u7406\u5730\u5740\uFF08\u9009\u586B\uFF09</label><input class="input" id="f-manage-url" placeholder="https://" value="\${esc(d.manageUrl)}" autocomplete="off" spellcheck="false"></div>
         <div class="row2">
           <div class="field"><label class="field-label" for="f-account">\u8D26\u53F7\uFF08\u9009\u586B\uFF09</label><input class="input" id="f-account" value="\${esc(d.account)}" autocomplete="off" spellcheck="false"></div>
-          <div class="field"><label class="field-label" for="f-password">\u5BC6\u7801\uFF08\u9009\u586B\uFF09</label><input class="input" id="f-password" type="text" value="\${esc(d.password)}" autocomplete="off" spellcheck="false"></div>
+          <div class="field"><label class="field-label" for="f-password">\u5BC6\u7801\uFF08\u9009\u586B\uFF09</label><input class="input" id="f-password" type="password" value="\${esc(d.password)}" autocomplete="off" spellcheck="false"></div>
         </div>
         <div class="row2">
           <div class="field"><label class="field-label" for="f-reg">\u6CE8\u518C\u65F6\u95F4</label><input class="input" id="f-reg" type="date" value="\${esc(d.registeredAt)}"></div>
