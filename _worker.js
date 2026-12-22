@@ -92,7 +92,9 @@ var ICONS = {
   arrowUpRight: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>',
   x: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
   chevronDown: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>',
-  globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 3.6 9 14 14 0 0 1-3.6 9 14 14 0 0 1-3.6-9A14 14 0 0 1 12 3z"/></svg>'
+  globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 3.6 9 14 14 0 0 1-3.6 9 14 14 0 0 1-3.6-9A14 14 0 0 1 12 3z"/></svg>',
+  eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/></svg>',
+  eyeOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/></svg>'
 };
 var BASE_CSS = `
 :root {
@@ -330,6 +332,18 @@ button { -webkit-tap-highlight-color: transparent; }
 .select-wrap > svg { position: absolute; right: 10px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); color: var(--label-2); pointer-events: none; }
 .row2 { display: flex; gap: var(--space-3); }
 .row2 .field { flex: 1; min-width: 0; }
+.pw-wrap { position: relative; min-width: 0; }
+.pw-wrap .input { min-width: 0; padding-right: 96px; }
+.pw-actions { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); display: flex; align-items: center; gap: 2px; }
+.pw-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 32px; min-width: 32px; padding: 0 6px; border: 0; border-radius: var(--radius-sm);
+  background: none; color: var(--label-2); font-family: var(--font);
+  font-size: var(--text-footnote); line-height: 1; font-weight: 500; cursor: pointer; white-space: nowrap;
+}
+.pw-btn svg { width: 17px; height: 17px; flex: none; }
+.pw-btn:hover { background: var(--fill-2); color: var(--label); }
+.pw-btn:active { background: var(--fill); }
 .err { color: var(--red-text); font-size: var(--text-footnote); line-height: 17px; min-height: 17px; margin-top: -4px; }
 
 /* ---------- \u65E0\u969C\u788D\u504F\u597D ---------- */
@@ -925,7 +939,7 @@ function renderApp(cfg) {
         <div class="field"><label class="field-label" for="f-manage-url">\u7BA1\u7406\u5730\u5740\uFF08\u9009\u586B\uFF09</label><input class="input" id="f-manage-url" placeholder="https://" value="\${esc(d.manageUrl)}" autocomplete="off" spellcheck="false"></div>
         <div class="row2">
           <div class="field"><label class="field-label" for="f-account">\u8D26\u53F7\uFF08\u9009\u586B\uFF09</label><input class="input" id="f-account" value="\${esc(d.account)}" autocomplete="off" spellcheck="false"></div>
-          <div class="field"><label class="field-label" for="f-password">\u5BC6\u7801\uFF08\u9009\u586B\uFF09</label><input class="input" id="f-password" type="password" value="\${esc(d.password)}" autocomplete="off" spellcheck="false"></div>
+          <div class="field"><label class="field-label" for="f-password">\u5BC6\u7801\uFF08\u9009\u586B\uFF09</label><div class="pw-wrap"><input class="input" id="f-password" type="password" value="\${esc(d.password)}" autocomplete="off" spellcheck="false"><div class="pw-actions"><button class="pw-btn" type="button" id="pwToggle" onclick="togglePassword()" aria-label="\u663E\u793A\u5BC6\u7801" aria-pressed="false" title="\u663E\u793A\u5BC6\u7801">\${ICONS.eye}</button><button class="pw-btn" type="button" id="pwCopy" onclick="copyPassword()">\u590D\u5236</button></div></div></div>
         </div>
         <div class="row2">
           <div class="field"><label class="field-label" for="f-reg">\u6CE8\u518C\u65F6\u95F4</label><input class="input" id="f-reg" type="date" value="\${esc(d.registeredAt)}"></div>
@@ -951,6 +965,39 @@ function renderApp(cfg) {
         document.getElementById('f-custom-wrap').style.display = on ? 'block' : 'none';
         if (on) document.getElementById('f-custom').focus();
       });
+    };
+    window.togglePassword = function() {
+      const input = document.getElementById('f-password');
+      const btn = document.getElementById('pwToggle');
+      if (!input || !btn) return;
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      btn.innerHTML = show ? ICONS.eyeOff : ICONS.eye;
+      btn.setAttribute('aria-label', show ? '\u9690\u85CF\u5BC6\u7801' : '\u663E\u793A\u5BC6\u7801');
+      btn.setAttribute('aria-pressed', String(show));
+      btn.title = show ? '\u9690\u85CF\u5BC6\u7801' : '\u663E\u793A\u5BC6\u7801';
+      input.focus();
+    };
+    window.copyPassword = async function() {
+      const input = document.getElementById('f-password');
+      const btn = document.getElementById('pwCopy');
+      if (!input || !btn || !input.value) return;
+      let ok = false;
+      try {
+        await navigator.clipboard.writeText(input.value);
+        ok = true;
+      } catch (e) {
+        const type = input.type;
+        input.type = 'text';
+        input.focus();
+        input.select();
+        input.setSelectionRange(0, input.value.length);
+        try { ok = document.execCommand('copy'); } catch (e2) { ok = false; }
+        input.type = type;
+      }
+      btn.textContent = ok ? '\u5DF2\u590D\u5236' : '\u590D\u5236\u5931\u8D25';
+      clearTimeout(btn._copyTimer);
+      btn._copyTimer = setTimeout(() => { btn.textContent = '\u590D\u5236'; }, 1500);
     };
     window.closeForm = function() {
       document.getElementById('overlay').classList.remove('show');
